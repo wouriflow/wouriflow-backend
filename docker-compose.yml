@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    container_name: wouriflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-wouriflow}
+      POSTGRES_USER: ${POSTGRES_USER:-wouriflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_dev}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - wouriflow_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-wouriflow} -d ${POSTGRES_DB:-wouriflow}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - wouriflow-net
+
+  pgadmin:
+    image: dpage/pgadmin4:9.20
+    container_name: wouriflow-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@wouriflow.cm}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-changeme_pgadmin}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    ports:
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - wouriflow_pgadmin:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - wouriflow-net
+
+volumes:
+  wouriflow_pgdata:
+  wouriflow_pgadmin:
+
+networks:
+  wouriflow-net:
+    driver: bridge
